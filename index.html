@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIFF Message Tool</title>
+
+<style>
+body{
+    font-family:sans-serif;
+    background:#1a1a1a;
+    color:white;
+    text-align:center;
+    padding:20px;
+}
+
+.container{
+    background:#2a2a2a;
+    padding:20px;
+    border-radius:15px;
+    max-width:500px;
+    margin:auto;
+    box-shadow:0 4px 15px rgba(0,0,0,0.5);
+}
+
+textarea{
+    width:90%;
+    height:100px;
+    border:none;
+    border-radius:10px;
+    padding:10px;
+    font-size:16px;
+    resize:none;
+}
+
+button{
+    width:90%;
+    padding:15px;
+    margin-top:10px;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+button:hover{
+    opacity:0.9;
+}
+
+.send{
+    background:#06C755;
+    color:white;
+}
+
+.stop{
+    background:#ff4b4b;
+    color:white;
+}
+
+.share{
+    background:#00b900;
+    color:white;
+}
+
+#counter{
+    font-size:32px;
+    color:#06C755;
+    margin:15px 0;
+}
+
+#status{
+    margin-top:15px;
+    color:#aaa;
+    font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <h2>🚀 LIFF Tool</h2>
+
+    <textarea id="msgInput">こんにちは🔥</textarea>
+
+    <div id="counter">0</div>
+
+    <button class="send" id="startBtn" onclick="startSpam()">
+        100ms送信開始
+    </button>
+
+    <button class="share" onclick="shareMessage()">
+        シェア送信
+    </button>
+
+    <button class="stop" id="stopBtn" onclick="stopSpam()" style="display:none;">
+        停止
+    </button>
+
+    <div id="status">
+        LIFF初期化中...
+    </div>
+
+</div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+<script>
+
+const LIFF_ID = "2009998945-oL2GKcdw";
+
+let timer = null;
+let count = 0;
+
+async function init(){
+
+    try{
+
+        await liff.init({
+            liffId: LIFF_ID
+        });
+
+        if(!liff.isLoggedIn()){
+
+            liff.login();
+            return;
+        }
+
+        document.getElementById("status").innerText =
+            "準備完了";
+
+    }catch(err){
+
+        console.error(err);
+
+        document.getElementById("status").innerText =
+            "初期化失敗";
+    }
+}
+
+async function startSpam(){
+
+    const text =
+        document.getElementById("msgInput").value.trim();
+
+    if(!text){
+
+        alert("メッセージを入力してください");
+        return;
+    }
+
+    document.getElementById("startBtn").style.display = "none";
+    document.getElementById("stopBtn").style.display = "inline-block";
+
+    document.getElementById("status").innerText =
+        "送信中...";
+
+    timer = setInterval(async ()=>{
+
+        try{
+
+            await liff.sendMessages([
+                {
+                    type:"text",
+                    text:text
+                }
+            ]);
+
+            count++;
+
+            document.getElementById("counter").innerText =
+                count;
+
+        }catch(err){
+
+            console.error(err);
+
+            document.getElementById("status").innerText =
+                "エラー停止";
+
+            stopSpam();
+        }
+
+    },100);
+
+}
+
+function stopSpam(){
+
+    clearInterval(timer);
+
+    document.getElementById("startBtn").style.display =
+        "inline-block";
+
+    document.getElementById("stopBtn").style.display =
+        "none";
+
+    document.getElementById("status").innerText =
+        "停止しました";
+}
+
+async function shareMessage(){
+
+    if(!liff.isApiAvailable("shareTargetPicker")){
+
+        alert("この環境ではshareTargetPickerが使えません");
+        return;
+    }
+
+    const text =
+        document.getElementById("msgInput").value.trim();
+
+    try{
+
+        await liff.shareTargetPicker([
+            {
+                type:"text",
+                text:text
+            }
+        ]);
+
+        document.getElementById("status").innerText =
+            "シェア完了";
+
+    }catch(err){
+
+        console.error(err);
+
+        document.getElementById("status").innerText =
+            "シェア失敗";
+    }
+}
+
+init();
+
+</script>
+
+</body>
+</html>
